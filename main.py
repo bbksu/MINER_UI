@@ -200,22 +200,7 @@ class MiningSettingsWindow(BaseWindow):
     #     button.clicked.connect(button_function)
     #     return button
 
-class MiningWindow(BaseWindow):
-    def __init__(self):
-        super().__init__("Mining")
-        self.settings_window = None
 
-        self.settings_button = self.new_button(QPushButton, "Settings", self.show_settings_windows)        
-        layout = self.v_layout_with_buttons(self.settings_button)
-        central_widget = QWidget()
-        central_widget.setLayout(layout)
-        self.setCentralWidget(central_widget)   
-
-    def show_settings_windows(self):
-        if self.settings_window is None:                        
-            # self.exit_button.setEnabled(True)
-            self.settings_window = MiningSettingsWindow()
-        self.toggle_awindow(self.settings_window)
         
 
 class UtilitiesWindow(BaseWindow):
@@ -237,34 +222,38 @@ class UtilitiesWindow(BaseWindow):
         grid_layout.addWidget(self.button_salvage, 1,0, 1, 2)
         grid_layout.addWidget(self.button_salvage_stop, 1,2, 1, 1)
         grid_layout.addWidget(self.button_settings,2,0, 1, 3)
-        grid_layout.addWidget(self.button_back, 3,0, 1, 3)        
-
-
-        # grid_layout.addWidget(self.button_back, 2,0)
+        grid_layout.addWidget(self.button_back, 3,0, 1, 3)
+        
         central_widget.setLayout(grid_layout)
-
-        # button_v_layout = self.v_layout_with_buttons(self.button_mining, self.button_salvage, self.button_settings, self.button_back)        
-
-        # central_widget.setLayout(button_v_layout)
         self.setCentralWidget(central_widget)
-    
-    def show_mining_window(self):
-        if self.mining_window is None:            
-            self.mining_window = MiningWindow()
-        self.toggle_awindow(self.mining_window)
+        
 
     
+class SalvageSettingsWindow(BaseWindow):
+    def __init__(self):
+        super().__init__("Salvage")
+
+        self.salvage_all = self.new_button(QRadioButton, "All", print)
+        self.wrecks = self.new_button(QRadioButton, "wrecks", print)
+        self.cargo = self.new_button(QRadioButton, "cargo", print)
+
+
+        button_v_layout = self.v_layout_with_buttons(self.salvage_all, self.wrecks, self.cargo)
+        self.central_widget = QWidget()
+        self.central_widget.setLayout(button_v_layout)
+        self.setCentralWidget(self.central_widget)
+        
 
 class SettingsTabWindow(BaseWindow):
     def __init__(self):        
         super().__init__("Settings")
-        
-
         self.tab = QTabWidget()
 
         # mining settings
         self.mining_settings = MiningSettingsWindow()        
+        self.salvage_settings = SalvageSettingsWindow()        
         self.tab.addTab(self.mining_settings.central_widget, "Mining")
+        self.tab.addTab(self.salvage_settings.central_widget, "Salvage")
 
         self.setCentralWidget(self.tab)        
         
@@ -282,7 +271,7 @@ class MainWindow(BaseWindow):
         ## Buttons:
         self.start_button = self.new_button(QPushButton,"Start", self.show_self_hide)        
         self.exit_button = self.new_button(QPushButton,"Exit", sys.exit)
-        self.exit_button.setEnabled(False)        
+        # self.exit_button.setEnabled(False)        
         
         ## Layout
         layout = self.v_layout_with_buttons(self.start_button, self.exit_button)
@@ -300,15 +289,6 @@ class MainWindow(BaseWindow):
         thread_main.daemon = True
         thread_main.start()
         print("Started")
-         
-
-    def show_start_window(self):            
-        # print(f"window is visible: {self.isVisible()}")
-        # self.exit_button.setEnabled(True)        
-        # if self.start_window is None:
-        #     self.start_window = UtilitiesWindow()                    
-        # self.toggle_awindow(self.start_window)
-        pass
 
     def sample_function(self):
         print("Sample function")
@@ -330,8 +310,7 @@ class TopLevelA():
         self.window_utilities.button_back.clicked.connect(self.window_main.show)
 
         self.window_utilities.button_settings.clicked.connect(self.window_settings.show)
-        # self.utilities_window.mining_button.clicked.connect(self.show_mining_window)
-        
+                
         ## Settings
         
 
@@ -344,13 +323,8 @@ class TopLevelA():
         
         
     def previous_geometry(self):        
-        self.window_main.setGeometry(self.window_utilities.geometry())
-
-    def show_mining_window(self):
-        if self.mining_window is None:            
-            self.mining_window = MiningWindow()
-            
-        # self.toggle_awindow(self.mining_window)
+        self.window_main.setGeometry(self.window_utilities.geometry())                
+        
 
 if __name__ == '__main__':     
     app = TopLevelA()    
