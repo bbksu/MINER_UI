@@ -1,78 +1,105 @@
+import multiprocessing
 import sys
 from random import randint
-from PySide6.QtWidgets import *
+from PySide6.QtWidgets import QMainWindow, QWidget, QPushButton, QVBoxLayout, QGridLayout, QRadioButton, QCheckBox, QLabel, QSlider, QApplication, QSpinBox
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCursor
-from threading import *
+from threading import Thread
+from qt_material import apply_stylesheet
 
-class BaseWindow(QMainWindow):
-    def __init__(self, window_title, q_geometry=None):    
+
+class UtilitiesWindow(QMainWindow):
+    def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"{window_title}")
-        if q_geometry is not None:
-            self.setGeometry(q_geometry)
-        self.resize(250, 400)    
-
-    def set_window_geometry(self, window_geometry):        
-        self.setGeometry(window_geometry)
-        
+        self.setWindowTitle("Utilities")
         
 
-    def v_layout_with_buttons(self, *buttons):
-        layout = QVBoxLayout()        
-        for i in buttons:
-            layout.addWidget(i)
-        return layout        
-   
-    def new_button(self, button_class, button_name, *button_functions):
-        button = button_class(button_name)
-        for button_function in  button_functions:
-            if button_functions is not None:
-                button.clicked.connect(button_function)
+        # Objects:
+        central_widget = QWidget()
+        # gridlayout = QGridLayout(central_widget)        
+        # Buttons
+        self.wrecks = self.new_button("wrecks", self.click_wrecks)
+        self.travel = self.new_button("Travel", self.click_travel)
+        
+        layout = self.layout_with_buttons(
+            self.wrecks, self.travel
+        )
+        central_widget = QWidget()
+        central_widget.setLayout(layout)
+        self.setCentralWidget(central_widget)
+
+    def click_travel(self):
+        self.travel.setEnabled(False)     
+        mainreader = Reader(
+            lang_list=["en"],
+            model_storage_directory="",
+            
+            
+        )   
+        self.main_thread = multiprocessing.Process(
+            target=travel_to_set_destination, daemon=False, args=(mainreader,)
+        )
+        self.main_thread.start()
+        self.travel.setEnabled(True)
+
+    def click_wrecks(self):
+        self.wrecks.setEnabled(False)     
+        mainreader = Reader(
+                    lang_list=["en"],
+                    model_storage_directory="",
+                    
+                    
+                )   
+        self.main_thread = multiprocessing.Process(
+                    target=get_all_wrecks, daemon=False, args=(mainreader,)
+                )
+        self.main_thread.start()
+        self.wrecks.setEnabled(True)
+        
+
+    def new_button(self, button_name, button_function):
+        button = QPushButton(button_name)
+        button.clicked.connect(button_function)
         return button
     
-    def toggle_awindow(self, window):
-        if window.isVisible():
-            window.hide()               
-        else:
-            window.show()            
+    def layout_with_buttons(self, *buttons):
+        layout = QVBoxLayout()
+        for i in buttons:
+            layout.addWidget(i)
+        return layout
 
-    def show_self_hide(self):
-        print(f"x: {self.x()}")
-        print(f"y: {self.y()}")                
-        print(self.geometry())    
-        if self.isVisible():
-            self.hide()               
-        else:
-            self.show()            
 
-class MiningSettingsWindow(BaseWindow):
+class SettingsWindow(QMainWindow):
     def __init__(self):
-        super().__init__("Settings")
+        super().__init__()
 
-        # self.setWindowTitle("Settings")
-        self.resize(250, 125)                
+        self.setWindowTitle("Settings")
+        self.resize(250, 125)
 
-        # Class Objects        
-        self.central_widget = QWidget()
-        self.gridlayout = QGridLayout(self.central_widget)
+        # Class Objects
+        central_widget = QWidget()
+        gridlayout = QGridLayout(central_widget)
         self.simple_grid_layout = QGridLayout()
         self.advanced_grid_layout = QGridLayout()
-        self.gridlayout.addLayout(self.simple_grid_layout, 0,0,1, 1)
-        self.gridlayout.addLayout(self.advanced_grid_layout, 2,0,2, 1)
-        
-        
+        gridlayout.addLayout(self.simple_grid_layout, 0, 0, 1, 1)
+        gridlayout.addLayout(self.advanced_grid_layout, 2, 0, 2, 1)
 
         # Radio button
-        self.checkbox = QRadioButton("Simple")    
-        self.checkbox.setChecked(True) 
+        self.checkbox = QRadioButton("Simple")
+        self.checkbox.setChecked(True)
         self.simple_grid_layout.addWidget(self.checkbox, 0, 0)
         self.checkbox.clicked.connect(self.grey_advanced)
 
-        self.advanced_checkbox = QRadioButton("Advanced")    
+        self.advanced_checkbox = QRadioButton("Advanced")
         self.advanced_checkbox.setChecked(False)
         self.advanced_checkbox.clicked.connect(self.grey_simple)
         self.advanced_grid_layout.addWidget(self.advanced_checkbox)
+
+        # Check box
+        self.safe_system = QCheckBox("Safe?")
+        self.safe_system.setChecked(False)
+
+        self.safe_system.clicked.connect(self.safety_check)
 
         # simple labels
         self.mining_speed_label = QLabel("Mining Speed")
@@ -81,33 +108,51 @@ class MiningSettingsWindow(BaseWindow):
         self.simple_grid_layout.addWidget(self.slow_label, 2, 0)
         self.fast_label = QLabel()
         self.simple_grid_layout.addWidget(self.fast_label, 2, 3)
-        
-        # advanced labels        
+
+        # advanced
+        # labels
         self.micro_sleep_label = QLabel("Micro sleep")
         self.long_sleep_label = QLabel("Long sleep")
         self.execution_wait_label = QLabel("Execution wait")
+        self.Security_label = QLabel("Station")
+        self.Speed_label = QLabel("Ship Speed")
 
         self.micro_value_label = QLabel("1")
         self.micro_value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.long_value_label = QLabel("25")
-        self.long_value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)        
+        self.long_value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.execution_value_label = QLabel("20")
         self.execution_value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        
 
-        self.advanced_grid_layout.addWidget(self.micro_value_label, 3, 0,1,1)
-        self.advanced_grid_layout.addWidget(self.long_value_label, 3, 1,1,1)
-        self.advanced_grid_layout.addWidget(self.execution_value_label, 3, 2,1,1)
-        
+        self.advanced_grid_layout.addWidget(self.micro_value_label, 3, 0, 1, 1)
+        self.advanced_grid_layout.addWidget(self.long_value_label, 3, 1, 1, 1)
+        self.advanced_grid_layout.addWidget(self.execution_value_label, 3, 2, 1, 1)
+        self.advanced_grid_layout.addWidget(self.Security_label, 4, 0, 1, 1)
+        self.advanced_grid_layout.addWidget(self.Speed_label, 5, 0, 1, 1)
+
+        self.advanced_grid_layout.addWidget(self.safe_system, 6, 0, 1, 1)
 
         self.advanced_grid_layout.addWidget(self.micro_sleep_label, 1, 0, 1, 1)
         self.advanced_grid_layout.addWidget(self.long_sleep_label, 1, 1, 1, 1)
-        self.advanced_grid_layout.addWidget(self.execution_wait_label, 1, 2,1,1)
-        
-        
-        
+        self.advanced_grid_layout.addWidget(self.execution_wait_label, 1, 2, 1, 1)
+
+        ### Spin boxes
+        self.station_number = QSpinBox()
+        self.station_number.setMinimum(1)
+        self.station_number.setMaximum(13)
+        self.station_number.valueChanged.connect(self.station_changed)
+        self.advanced_grid_layout.addWidget(self.station_number, 4, 1)
+
+        self.speed_spin_box = QSpinBox()
+        self.speed_spin_box.setMinimum(1)
+        self.speed_spin_box.setMaximum(300)
+        self.speed_spin_box.valueChanged.connect(
+            self.speed_value_changed
+        )  # change speed
+        self.advanced_grid_layout.addWidget(self.speed_spin_box, 5, 1)
+
         # Sliders
         self.speed_slider = QSlider(self)
         self.speed_slider.setPageStep(1)
@@ -121,7 +166,6 @@ class MiningSettingsWindow(BaseWindow):
         self.micro_slider.setOrientation(Qt.Orientation.Horizontal)
         self.micro_slider.setMinimum(1)
         self.micro_slider.setMaximum(5)
-        
 
         self.long_slider = QSlider(self)
         self.long_slider.setOrientation(Qt.Orientation.Horizontal)
@@ -132,199 +176,199 @@ class MiningSettingsWindow(BaseWindow):
         self.execution_slider = QSlider(self)
         self.execution_slider.setOrientation(Qt.Orientation.Horizontal)
         self.execution_slider.setPageStep(1)
-        self.execution_slider.setMinimum(20)
-        self.execution_slider.setMaximum(45)
+        self.execution_slider.setMinimum(5)
+        self.execution_slider.setMaximum(120)
 
         self.micro_slider.setEnabled(False)
         self.long_slider.setEnabled(False)
-        self.execution_slider.setEnabled(False)        
-
+        self.execution_slider.setEnabled(False)
 
         self.simple_grid_layout.addWidget(self.speed_slider, 2, 1)
 
         # Slider settings
-        
+
         # self.speed_slider.valueChanged.connect(self.slider_value_changed)
-        self.speed_slider.sliderMoved.connect(self.slider_position_changed)          
+        # self.speed_slider.sliderMoved.connect(self.slider_position_changed)
 
         self.long_slider.sliderMoved.connect(self.long_sleep_change)
         self.micro_slider.sliderMoved.connect(self.micro_sleep_change)
         self.execution_slider.sliderMoved.connect(self.execution_slide_change)
 
-        self.advanced_grid_layout.addWidget(self.micro_slider, 2,0,1,1)
-        self.advanced_grid_layout.addWidget(self.long_slider, 2,1,1,1)
-        self.advanced_grid_layout.addWidget(self.execution_slider, 2,2,1,1)
-        
+        self.advanced_grid_layout.addWidget(self.micro_slider, 2, 0, 1, 1)
+        self.advanced_grid_layout.addWidget(self.long_slider, 2, 1, 1, 1)
+        self.advanced_grid_layout.addWidget(self.execution_slider, 2, 2, 1, 1)
 
-        self.central_widget.setLayout(self.gridlayout)        
-        
-        self.setCentralWidget(self.central_widget)
+        central_widget.setLayout(gridlayout)
 
-    
+        self.setCentralWidget(central_widget)
+        self.grey_advanced()
+
+           
+
+    def safety_check(self):
+        if self.safe_system.isChecked():
+            change_key(True)
+        else:
+            change_key(False)
+
     def long_sleep_change(self):
         self.long_value_label.setText(f"{self.long_slider.sliderPosition()}")
-        
+        write_slider("long_sleep", self.long_slider.sliderPosition())
 
     def micro_sleep_change(self):
         self.micro_value_label.setText(f"{self.micro_slider.sliderPosition()}")
-        
+        write_slider("micro_sleep", self.micro_slider.sliderPosition())
 
-    def execution_slide_change(self):        
+    def execution_slide_change(self):
+        # print(self.execution_slider.sliderPosition())
         self.execution_value_label.setText(f"{self.execution_slider.sliderPosition()}")
-        
-    
+        write_slider("execution_sleep", self.execution_slider.sliderPosition())
+
     def grey_simple(self):
-        self.checkbox.setChecked(False) 
+        self.checkbox.setChecked(False)
         self.speed_slider.setEnabled(False)
         self.micro_slider.setEnabled(True)
         self.long_slider.setEnabled(True)
-        self.execution_slider.setEnabled(True)        
-        
+        self.execution_slider.setEnabled(True)
+        self.speed_spin_box.setEnabled(True)
+        self.station_number.setEnabled(True)
+        self.safe_system.setEnabled(True)
 
     def grey_advanced(self):
-        # self.advanced_checkbox.setChecked(False) 
+        # self.advanced_checkbox.setChecked(False)
         self.speed_slider.setEnabled(True)
         self.micro_slider.setEnabled(False)
         self.long_slider.setEnabled(False)
-        self.execution_slider.setEnabled(False)       
+        self.execution_slider.setEnabled(False)
+        self.speed_spin_box.setEnabled(False)
+        self.station_number.setEnabled(False)
+        self.safe_system.setEnabled(False)
 
-    
+    def speed_value_changed(self):
+        change_ship_speed(self.speed_spin_box.value())
 
-    def slider_position_changed(self):     
-        print(self.speed_slider.sliderPosition())        
-        self.fast_label.setText(f"{self.speed_slider.sliderPosition()}")                
-        
+    def station_changed(self):
+        docking_station_number(self.station_number.value())
 
-    # def new_button(self, button_name, button_function):
-    #     button = QPushButton(button_name)
-    #     button.clicked.connect(button_function)
-    #     return button
+    def slider_position_changed(self):
+        print(self.speed_slider.sliderPosition())
+        self.fast_label.setText(f"{self.speed_slider.sliderPosition()}")
+
+    def new_button(self, button_name, button_function):
+        button = QPushButton(button_name)
+        button.clicked.connect(button_function)
+        return button
+
+    def layout_with_buttons(self, *buttons):
+        layout = QVBoxLayout()
+        for i in buttons:
+            layout.addWidget(i)
+        return layout
+
+    def safe_true(self):
+        change_key(True)
+
+    def safe_false(self):
+        change_key(False)
 
 
-        
-
-class UtilitiesWindow(BaseWindow):
+class MainWindow(QMainWindow):
     def __init__(self):
-        super().__init__("Utilities")      
-
-        self.mining_window = None
-        self.button_mining = self.new_button(QPushButton, "Mining", print)
-        self.button_salvage = self.new_button(QPushButton,"Salvage", print)
-        self.button_settings = self.new_button(QPushButton,"Settings", print)
-        self.button_back = self.new_button(QPushButton,"Back", self.show_self_hide)
-        self.button_mining_stop = self.new_button(QPushButton, "Stop", print)
-        self.button_salvage_stop = self.new_button(QPushButton, "Stop", print)
- 
-        central_widget = QWidget()
-        grid_layout = QGridLayout(central_widget)
-        grid_layout.addWidget(self.button_mining, 0,0, 1, 2)
-        grid_layout.addWidget(self.button_mining_stop, 0,2, 1, 1)
-        grid_layout.addWidget(self.button_salvage, 1,0, 1, 2)
-        grid_layout.addWidget(self.button_salvage_stop, 1,2, 1, 1)
-        grid_layout.addWidget(self.button_settings,2,0, 1, 3)
-        grid_layout.addWidget(self.button_back, 3,0, 1, 3)
-        
-        central_widget.setLayout(grid_layout)
-        self.setCentralWidget(central_widget)
-        
-
-    
-class SalvageSettingsWindow(BaseWindow):
-    def __init__(self):
-        super().__init__("Salvage")
-
-        self.salvage_all = self.new_button(QRadioButton, "All", print)
-        self.wrecks = self.new_button(QRadioButton, "wrecks", print)
-        self.cargo = self.new_button(QRadioButton, "cargo", print)
-
-
-        button_v_layout = self.v_layout_with_buttons(self.salvage_all, self.wrecks, self.cargo)
-        self.central_widget = QWidget()
-        self.central_widget.setLayout(button_v_layout)
-        self.setCentralWidget(self.central_widget)
-        
-
-class SettingsTabWindow(BaseWindow):
-    def __init__(self):        
-        super().__init__("Settings")
-        self.tab = QTabWidget()
-
-        # mining settings
-        self.mining_settings = MiningSettingsWindow()        
-        self.salvage_settings = SalvageSettingsWindow()        
-        self.tab.addTab(self.mining_settings.central_widget, "Mining")
-        self.tab.addTab(self.salvage_settings.central_widget, "Salvage")
-
-        self.setCentralWidget(self.tab)        
-        
-    
-class MainWindow(BaseWindow):    
-    def __init__(self):
-        version = 0.2
-        super().__init__(f"Eve miner {version}")
+        super().__init__()
         self.awindow = None
-        self.start_window = None
-        pos = QCursor.pos()        
-        # self.setWindowTitle()
-        self.resize(250, 400)        
-        self.setGeometry(pos.x(), pos.y(), self.width(), self.height())
+        self.utilities_window = None
+        version = 0.4
+        self.setWindowTitle(f"Rock finder {version}")
+        self.resize(250, 400)
         ## Buttons:
-        self.start_button = self.new_button(QPushButton,"Start", self.show_self_hide)        
-        self.exit_button = self.new_button(QPushButton,"Exit", sys.exit)
-        # self.exit_button.setEnabled(False)        
+        self.start_button = self.new_button("Start", self.thread_start)
+        self.pause_button = self.new_button("Pause", self.press_pause)
+        self.utilities = self.new_button("Utilities", self.show_utilities_window)
+        self.settings_button = self.new_button("Settings", self.show_settings_windows)
+        self.exit_button = self.new_button("Exit", self.exit_ui)
+
+        self.exit_button.setEnabled(False)
+
         
         ## Layout
-        layout = self.v_layout_with_buttons(self.start_button, self.exit_button)
-        self.central_widget = QWidget()
-        self.central_widget.setLayout(layout)
-        self.setCentralWidget(self.central_widget)       
-
-        print(f"window is visible: {self.isVisible()}")   
-        
+        layout = self.layout_with_buttons(
+            self.start_button, self.pause_button, self.utilities, self.settings_button, self.exit_button
+        )
+        central_widget = QWidget()
+        central_widget.setLayout(layout)
+        self.setCentralWidget(central_widget)
 
     def thread_start(self):
-        self.start_button.setEnabled(False)
+        self.reader = reader = Reader(
+            lang_list=["en"],
+            model_storage_directory="",           
+            
+        )
+        self.start_button.setEnabled(False)        
         self.exit_button.setEnabled(True)        
-        thread_main = Thread(target=print)
-        thread_main.daemon = True
-        thread_main.start()
-        print("Started")
+        self.main_thread = multiprocessing.Process(
+            target=main_loop, daemon=True, args=(self.reader,)
+        )
+        self.main_thread.start()
+        self.connection_thread = Thread(
+            target=connection_status, daemon=True, args=(self.reader, self.main_thread)
+        )
+        self.connection_thread.start()
+        self.start_button.setText("Started")
 
-    def sample_function(self):
-        print("Sample function")
-        print("Sample function 2nd line")
+    def exit_ui(self):
+        # self.connection_thread.terminate()
+        sys.exit()
 
-class TopLevelA():
-    def __init__(self):
-        self.app = QApplication()
-        self.window_main = MainWindow() 
-        self.window_settings = SettingsTabWindow()       
-        # self.mining_window = MiningWindow()
+    def layout_with_buttons(self, *buttons):
+        layout = QVBoxLayout()
+        for i in buttons:
+            layout.addWidget(i)
+        return layout
 
-        # self.main_window.setCentralWidget()
+    def new_button(self, button_name, button_function):
+        button = QPushButton(button_name)
+        button.clicked.connect(button_function)
+        return button
 
-        ## Utilities
-        self.window_utilities = UtilitiesWindow()
-        self.window_main.start_button.clicked.connect(self.start_utilities_window)
-        self.window_utilities.button_back.clicked.connect(self.previous_geometry)
-        self.window_utilities.button_back.clicked.connect(self.window_main.show)
+    def show_settings_windows(self):
+        if self.awindow is None:
+            # self.exit_button.setEnabled(True)
+            self.awindow = SettingsWindow()
+        self.toggle_awindow(self.awindow)
 
-        self.window_utilities.button_settings.clicked.connect(self.window_settings.show)
-                
-        ## Settings
+    def show_utilities_window(self):
+        if self.utilities_window is None:
+            self.utilities_window = UtilitiesWindow()
+        self.toggle_awindow(self.utilities_window)
+
+    def toggle_awindow(self, window):
+        if window.isVisible():
+            window.hide()
+            # self.start_button.setEnabled(True)
+        else:
+            window.show()
+            # self.start_button.setEnabled(False)
         
+    def press_pause(self):
+        if read_json_value("pause"):
+            change_key(False, "pause")                 
+            self.pause_button.setText("Pause")            
+            date_message("Resuming")
+        else:
+            change_key(True, "pause")
+            self.pause_button.setText("Resume")
+            date_message("Pausing")
+            
+            
 
-        self.window_main.show()
-        self.app.exec()
-    
-    def start_utilities_window(self):
-        self.window_utilities.set_window_geometry(self.window_main.geometry())
-        self.window_utilities.show()
-        
-        
-    def previous_geometry(self):        
-        self.window_main.setGeometry(self.window_utilities.geometry())                
-        
 
-if __name__ == '__main__':     
-    app = TopLevelA()    
+if __name__ == "__main__":    
+    app = QApplication()
+    window = MainWindow()
+    apply_stylesheet(app, theme="dark_blue.xml")
+    window.show()
+    app.exec()
+
+
+
